@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redact — Strip sensitive data before sharing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0f12;
+    --surface:   #13161b;
+    --surface2:  #1a1e25;
+    --border:    #252930;
+    --border2:   #2f343e;
+    --cyan:      #00d4aa;
+    --cyan-dim:  #00d4aa22;
+    --cyan-mid:  #00d4aa55;
+    --text:      #e2e6ec;
+    --text-mid:  #8892a0;
+    --text-dim:  #4a5260;
+    --red:       #ff5c5c;
+    --amber:     #f5a623;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'Inter', sans-serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--cyan);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { display: block; }
+
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    border: 1px solid var(--cyan-mid);
+    border-radius: 4px;
+    padding: 3px 8px;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 3rem 2rem 4rem;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    margin-bottom: 2.5rem;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--cyan);
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+
+  h1 .redacted-word {
+    position: relative;
+    display: inline-block;
+    color: transparent;
+    background: var(--cyan);
+    border-radius: 3px;
+    padding: 0 4px;
+    user-select: none;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--text-mid);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  /* ── Editor panels ── */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .panels { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .panel-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-mid);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .panel-action {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .panel-action:hover { color: var(--text); background: var(--border); }
+
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.7;
+    resize: none;
+    height: 260px;
+    outline: none;
+    transition: border-color 0.15s;
+    caret-color: var(--cyan);
+  }
+
+  textarea::placeholder { color: var(--text-dim); }
+
+  textarea:focus { border-color: var(--border2); }
+
+  #output {
+    color: var(--cyan);
+    cursor: default;
+  }
+
+  #output:focus { border-color: var(--border2); }
+
+  /* ── Action row ── */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  /* Signature element: the redact button with scan animation */
+  .btn-redact {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0d0f12;
+    background: var(--cyan);
+    border: none;
+    border-radius: 6px;
+    padding: 10px 24px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: opacity 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .btn-redact:hover { opacity: 0.88; }
+  .btn-redact:active { transform: scale(0.97); }
+
+  .btn-redact .scan-line {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    pointer-events: none;
+  }
+
+  .btn-redact.scanning .scan-line {
+    animation: scan 0.5s ease-out forwards;
+  }
+
+  @keyframes scan {
+    0%   { left: -60%; }
+    100% { left: 120%; }
+  }
+
+  .btn-secondary {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-mid);
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 9px 16px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .btn-secondary:hover {
+    color: var(--text);
+    border-color: var(--text-dim);
+    background: var(--surface2);
+  }
+
+  .shortcut-hint {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+
+  kbd {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* ── Hit badges ── */
+  .hits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 24px;
+    margin-bottom: 20px;
+  }
+
+  .hit-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    padding: 3px 9px;
+    border-radius: 100px;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    border: 1px solid var(--cyan-mid);
+    animation: fadein 0.2s ease;
+  }
+
+  .hit-none {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 3px 0;
+  }
+
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(3px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .footer-note {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .footer-links a:hover { color: var(--text-mid); }
+
+  /* ── Copy toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--cyan-mid);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Pattern count ── */
+  .stats-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .stat {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .stat span {
+    color: var(--cyan);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="5" width="12" height="2" rx="1" fill="#0d0f12"/>
+        <rect x="2" y="9" width="8" height="2" rx="1" fill="#0d0f12"/>
+        <rect x="11" y="8" width="3" height="4" rx="1" fill="#0d0f12"/>
+      </svg>
+    </div>
+    redact
+  </a>
+  <span class="header-badge">Zero Saves</span>
+</header>
+
+<main>
+  <div class="hero">
+    <p class="eyebrow">Redaction tool</p>
+    <h1>Strip sensitive data<br>before you <span class="redacted-word">share</span></h1>
+    <p class="subtitle">Paste any command, config, log, or snippet. Tokens, passwords, keys, IPs, paths and more are replaced with safe placeholders.</p>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-label">Input</span>
+        <button class="panel-action" onclick="clearAll()">clear</button>
+      </div>
+      <textarea id="input" placeholder="curl -H &quot;Authorization: Bearer eyJhbGc...&quot; https://api.myapp.com/users&#10;&#10;psql postgres://admin:s3cr3tp4ss@db.prod.internal/mydb&#10;&#10;export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE" spellcheck="false"></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-label">Redacted output</span>
+        <button class="panel-action" id="copybtn" onclick="copyOut()" disabled>copy</button>
+      </div>
+      <textarea id="output" readonly placeholder="Redacted output appears here..." spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-redact" id="redactbtn" onclick="redact()">
+      <span class="scan-line" id="scanline"></span>
+      Redact
+    </button>
+    <button class="btn-secondary" onclick="copyOut()">Copy output</button>
+    <span class="shortcut-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to redact</span>
+  </div>
+
+  <div class="hits" id="hits"></div>
+</main>
+
+<footer>
+  <div class="footer-note">
+    <div class="dot"></div>
+    Nothing is stored. Every session starts fresh. No network requests.
+  </div>
+  <div class="footer-links">
+    <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+const PATTERNS = [
+  // ── PEM blocks (must run first, multiline) ──
+  {
+    label: 'Private key block',
+    re: /-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----[\s\S]*?-----END [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----/g,
+    fn: () => '[PEM_BLOCK]'
+  },
+
+  // ── Known token prefixes ──
+  {
+    label: 'Bearer token',
+    re: /Bearer\s+[A-Za-z0-9\-._~+\/]+=*/g,
+    fn: m => m.replace(/Bearer\s+\S+/, 'Bearer [BEARER_TOKEN]')
+  },
+  {
+    label: 'Basic auth',
+    re: /Basic\s+[A-Za-z0-9+\/=]{6,}/g,
+    fn: () => 'Basic [BASIC_AUTH]'
+  },
+  {
+    label: 'JWT token',
+    re: /\beyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g,
+    fn: () => '[JWT_TOKEN]'
+  },
+  {
+    label: 'GitHub token',
+    re: /\bgh[pours]_[A-Za-z0-9]{30,}\b/g,
+    fn: () => '[GITHUB_TOKEN]'
+  },
+  {
+    label: 'OpenAI key',
+    re: /\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}\b/g,
+    fn: () => '[OPENAI_API_KEY]'
+  },
+  {
+    label: 'Anthropic key',
+    re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g,
+    fn: () => '[ANTHROPIC_API_KEY]'
+  },
+  {
+    label: 'Slack token',
+    re: /\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g,
+    fn: () => '[SLACK_TOKEN]'
+  },
+  {
+    label: 'AWS access key',
+    re: /\b(AKIA|ASIA|AROA)[A-Z0-9]{16}\b/g,
+    fn: () => '[AWS_ACCESS_KEY]'
+  },
+  {
+    label: 'AWS secret key',
+    re: /(?:aws_secret_access_key|AWS_SECRET)[=:\s"']+[A-Za-z0-9\/+]{20,}/gi,
+    fn: m => m.replace(/[=:\s"']+[A-Za-z0-9\/+]{20,}/, '=[AWS_SECRET_KEY]')
+  },
+  {
+    label: 'Stripe key',
+    re: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{20,}\b/g,
+    fn: () => '[STRIPE_KEY]'
+  },
+  {
+    label: 'Twilio key',
+    re: /\bAC[a-f0-9]{32}\b/g,
+    fn: () => '[TWILIO_ACCOUNT_SID]'
+  },
+  {
+    label: 'SendGrid key',
+    re: /\bSG\.[A-Za-z0-9\-_]{20,}\.[A-Za-z0-9\-_]{20,}\b/g,
+    fn: () => '[SENDGRID_KEY]'
+  },
+  {
+    label: 'Google API key',
+    re: /\bAIza[A-Za-z0-9\-_]{35}\b/g,
+    fn: () => '[GOOGLE_API_KEY]'
+  },
+  {
+    label: 'npm token',
+    re: /\bnpm_[A-Za-z0-9]{36}\b/g,
+    fn: () => '[NPM_TOKEN]'
+  },
+
+  // ── Connection strings (before generic URL) ──
+  {
+    label: 'Connection string',
+    re: /(?:mongodb|postgres|postgresql|mysql|mariadb|redis|amqp|rabbitmq|mssql|sqlserver)(?:\+srv)?:\/\/[^\s"'`\)]+/gi,
+    fn: m => {
+      try {
+        const u = new URL(m);
+        const db = u.pathname && u.pathname.length > 1 ? u.pathname : '/[DB]';
+        return `${u.protocol}//[USERNAME]:[PASSWORD]@[HOST]${db}`;
+      } catch { return '[CONNECTION_STRING]'; }
+    }
+  },
+
+  // ── URL with embedded credentials (before generic URL) ──
+  {
+    label: 'URL with credentials',
+    re: /https?:\/\/[^:@\s]+:[^@\s]+@[^\s"'`]+/g,
+    fn: m => m.replace(/\/\/[^:@\s]+:[^@\s]+@/, '//[USERNAME]:[PASSWORD]@')
+  },
+
+  // ── Generic sensitive key=value (broad, runs before URL) ──
+  {
+    label: 'Generic API key/secret',
+    re: /(?:api[_-]?key|api[_-]?token|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|private[_-]?key|encryption[_-]?key|signing[_-]?key|webhook[_-]?secret)[=:\s"']+[^\s"'\]\[&\n]{4,}/gi,
+    fn: m => {
+      const kw = m.match(/^[^\s=:"']+/)[0].toUpperCase().replace(/[-]/g, '_');
+      return m.replace(/[=:\s"']+[^\s"'\]\[&\n]{4,}/, `=[${kw}]`);
+    }
+  },
+
+  // ── Env var assignments (ALL_CAPS=value and export FOO=value) ──
+  {
+    label: 'Env var secret',
+    re: /(?:^|(?<=\n|;|\s))(?:export\s+)?([A-Z][A-Z0-9_]{2,}(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD|CREDENTIAL|CRED|AUTH|API|CERT|PRIVATE|SIGNING|SALT|SEED|IV))=(?!"?\[)["']?([^\s"'\n]{3,})["']?/gm,
+    fn: (m, varname) => {
+      const exportPrefix = m.trimStart().startsWith('export') ? 'export ' : '';
+      return `${exportPrefix}${varname}=[${varname}]`;
+    }
+  },
+
+  // ── Password patterns ──
+  {
+    label: 'Password flag',
+    re: /(?:--password|--passwd|--db-pass|--db-password|-p|--pass)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+    fn: m => {
+      const flag = m.match(/^[^\s=]+/)[0];
+      const sep = m.includes('=') ? '=' : ' ';
+      return `${flag}${sep}[PASSWORD]`;
+    }
+  },
+  {
+    label: 'Password in config',
+    re: /(?:password|passwd|pwd|db[_-]pass(?:word)?)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
+    fn: m => m.includes('=')
+      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[PASSWORD]')
+      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [PASSWORD]')
+  },
+
+  // ── Token/secret/key CLI flags (extended) ──
+  {
+    label: 'Secret/token flag',
+    re: /(?:--token|--secret|--key|--auth|--apikey|--api-key|--access-key|--private-key|--signing-key|--client-secret|--credential|--cred)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+    fn: m => {
+      const flag = m.match(/^[^\s=]+/)[0];
+      const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
+      const sep = m.includes('=') ? '=' : ' ';
+      return `${flag}${sep}[${kw}]`;
+    }
+  },
+
+  // ── Hex secrets (32+ char lowercase hex — MD5/SHA key material) ──
+  {
+    label: 'Hex secret',
+    re: /\b(?<![\/\.\-])[a-f0-9]{32,}(?![\/\.\-])\b/g,
+    fn: () => '[HEX_SECRET]'
+  },
+
+  // ── Base64 blobs in sensitive contexts ──
+  {
+    label: 'Base64 secret',
+    re: /(?:data:|base64,|base64:\s*|value:\s*["']?)(?:[A-Za-z0-9+\/]{40,}={0,2})/g,
+    fn: m => m.replace(/[A-Za-z0-9+\/]{40,}={0,2}$/, '[BASE64_DATA]')
+  },
+
+  // ── PII ──
+  {
+    label: 'Email',
+    re: /\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/g,
+    fn: () => '[EMAIL]'
+  },
+  {
+    label: 'Phone number',
+    re: /(?:\+?234|0)(?:7[0-9]|8[0-9]|9[0-9])[0-9]{8}\b|\+?[1-9]\d{0,2}[\s\-.]?\(?\d{3}\)?[\s\-.]?\d{3}[\s\-.]?\d{4}\b/g,
+    fn: () => '[PHONE_NUMBER]'
+  },
+  {
+    label: 'Nigerian BVN/NIN',
+    re: /\b[0-9]{11}\b(?=\s*(?:bvn|nin|nin|national|bank\s+verif)?)/gi,
+    fn: () => '[ID_NUMBER]'
+  },
+
+  // ── Network ──
+  {
+    label: 'IP address',
+    re: /\b(?!0\.0\.0\.0|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|255\.255\.255\.255)(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b/g,
+    fn: () => '[IP_ADDRESS]'
+  },
+  {
+    label: 'IPv6 address',
+    re: /\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\b|\b(?:[A-Fa-f0-9]{1,4}:){1,7}:\b/g,
+    fn: () => '[IPV6_ADDRESS]'
+  },
+
+  // ── Paths ──
+  {
+    label: 'Unix user path',
+    re: /\/(?:home|Users|root)\/([^\/\s"'`\n]+)/g,
+    fn: (m, user) => m.replace(user, '[USERNAME]')
+  },
+  {
+    label: 'Windows user path',
+    re: /[Cc]:\\[Uu]sers\\([^\\"\s\n]+)/g,
+    fn: (m, user) => m.replace(user, '[USERNAME]')
+  },
+
+  // ── URL (generic, runs last) ──
+  {
+    label: 'URL',
+    re: /https?:\/\/(?!example\.com(?:\/|$)|localhost(?:\/|$)|\[HOST\])[a-zA-Z0-9.\-]+(?::\d+)?(?:\/[^\s"'`\)\n]*)?/g,
+    fn: m => {
+      try {
+        const u = new URL(m);
+        const path = u.pathname && u.pathname.length > 1 ? '/[PATH]' : '';
+        const query = u.search ? '?[PARAMS]' : '';
+        return `${u.protocol}//[HOST]${path}${query}`;
+      } catch { return '[URL]'; }
+    }
+  },
+];
+
+function redact() {
+  const raw = document.getElementById('input').value;
+  if (!raw.trim()) return;
+
+  const btn = document.getElementById('redactbtn');
+  btn.classList.add('scanning');
+  setTimeout(() => btn.classList.remove('scanning'), 600);
+
+  let out = raw;
+  const hits = {};
+
+  for (const p of PATTERNS) {
+    let matched = false;
+    out = out.replace(p.re, (...args) => {
+      matched = true;
+      return p.fn(...args);
+    });
+    if (matched) hits[p.label] = true;
+  }
+
+  document.getElementById('output').value = out;
+  document.getElementById('copybtn').disabled = false;
+
+  const hitsEl = document.getElementById('hits');
+  const keys = Object.keys(hits);
+  if (keys.length) {
+    hitsEl.innerHTML = keys.map(k => `<span class="hit-badge">${k}</span>`).join('');
+  } else {
+    hitsEl.innerHTML = '<span class="hit-none">No patterns matched — double-check manually</span>';
+  }
+}
+
+function copyOut() {
+  const val = document.getElementById('output').value;
+  if (!val) return;
+  navigator.clipboard.writeText(val).catch(() => {
+    document.getElementById('output').select();
+    document.execCommand('copy');
+  });
+  showToast('Copied to clipboard');
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').value = '';
+  document.getElementById('hits').innerHTML = '';
+  document.getElementById('copybtn').disabled = true;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+document.getElementById('input').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') redact();
+});
+</script>
+</body>
+</html>
