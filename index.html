@@ -448,14 +448,14 @@
     </div>
     redact
   </a>
-  <span class="header-badge">Zero Saves</span>
+  <span class="header-badge">CLIENT-SIDE ONLY</span>
 </header>
 
 <main>
   <div class="hero">
-    <p class="eyebrow">Redaction tool</p>
+    <p class="eyebrow">Privacy-first redaction tool</p>
     <h1>Strip sensitive data<br>before you <span class="redacted-word">share</span></h1>
-    <p class="subtitle">Paste any command, config, log, or snippet. Tokens, passwords, keys, IPs, paths and more are replaced with safe placeholders.</p>
+    <p class="subtitle">Paste any command, config, log, or snippet. Tokens, passwords, keys, IPs, paths and more are replaced with safe placeholders — nothing leaves your browser.</p>
   </div>
 
   <div class="panels">
@@ -503,7 +503,7 @@
 const PATTERNS = [
   // ── PEM blocks (must run first, multiline) ──
   {
-    label: 'Private key block',
+    label: 'PEM block',
     re: /-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----[\s\S]*?-----END [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----/g,
     fn: () => '[PEM_BLOCK]'
   },
@@ -580,6 +580,20 @@ const PATTERNS = [
     fn: () => '[NPM_TOKEN]'
   },
 
+  // ── SSH/SCP/Rsync user@host ──
+  {
+    label: 'SSH user@host',
+    re: /\b([a-zA-Z0-9_\-\.]+)@([a-zA-Z0-9][a-zA-Z0-9\-\.]{3,}\.[a-zA-Z]{2,})\b/g,
+    fn: () => '[USERNAME]@[HOST]'
+  },
+
+  // ── Docker registry image ──
+  {
+    label: 'Docker registry image',
+    re: /\b[a-zA-Z0-9][a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}(?::\d+)?\/[a-zA-Z0-9\-_\.]+(?:\/[a-zA-Z0-9\-_\.]+)*(?::[a-zA-Z0-9\-_\.]+)?\b/g,
+    fn: () => '[REGISTRY_IMAGE]'
+  },
+
   // ── Connection strings (before generic URL) ──
   {
     label: 'Connection string',
@@ -600,7 +614,14 @@ const PATTERNS = [
     fn: m => m.replace(/\/\/[^:@\s]+:[^@\s]+@/, '//[USERNAME]:[PASSWORD]@')
   },
 
-  // ── Generic sensitive key=value (broad, runs before URL) ──
+  // ── Custom HTTP headers ──
+  {
+    label: 'Custom auth header',
+    re: /(?:X-API-Key|X-Auth-Token|X-Access-Token|X-Secret|X-Client-Secret|Authorization)[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}/gi,
+    fn: m => m.replace(/[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}$/, ': [AUTH_VALUE]')
+  },
+
+  // ── Generic sensitive key=value ──
   {
     label: 'Generic API key/secret',
     re: /(?:api[_-]?key|api[_-]?token|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|private[_-]?key|encryption[_-]?key|signing[_-]?key|webhook[_-]?secret)[=:\s"']+[^\s"'\]\[&\n]{4,}/gi,
@@ -610,7 +631,7 @@ const PATTERNS = [
     }
   },
 
-  // ── Env var assignments (ALL_CAPS=value and export FOO=value) ──
+  // ── Env var assignments — ALL_CAPS with sensitive suffixes ──
   {
     label: 'Env var secret',
     re: /(?:^|(?<=\n|;|\s))(?:export\s+)?([A-Z][A-Z0-9_]{2,}(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD|CREDENTIAL|CRED|AUTH|API|CERT|PRIVATE|SIGNING|SALT|SEED|IV))=(?!"?\[)["']?([^\s"'\n]{3,})["']?/gm,
@@ -618,6 +639,13 @@ const PATTERNS = [
       const exportPrefix = m.trimStart().startsWith('export') ? 'export ' : '';
       return `${exportPrefix}${varname}=[${varname}]`;
     }
+  },
+
+  // ── .env file format (lowercase sensitive keys) ──
+  {
+    label: '.env secret',
+    re: /^([a-z][a-z0-9_]*(?:key|token|secret|pass|password|pwd|credential|auth|cert|private|signing|salt))=(?!"?\[)["']?([^\s"'\n]{3,})["']?$/gim,
+    fn: (m, varname) => `${varname}=[${varname.toUpperCase()}]`
   },
 
   // ── Password patterns ──
@@ -638,7 +666,52 @@ const PATTERNS = [
       : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [PASSWORD]')
   },
 
-  // ── Token/secret/key CLI flags (extended) ──
+  // ── Infrastructure config keys ──
+  {
+    label: 'Username in config',
+    re: /(?:username|user)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
+    fn: m => m.includes('=')
+      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[USERNAME]')
+      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [USERNAME]')
+  },
+  {
+    label: 'Host in config',
+    re: /(?:host|hostname|db_host|database_host|server|endpoint)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
+    fn: m => m.includes('=')
+      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[HOST]')
+      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [HOST]')
+  },
+  {
+    label: 'Database name in config',
+    re: /(?:database|dbname|db_name|db|schema)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
+    fn: m => m.includes('=')
+      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[DB_NAME]')
+      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [DB_NAME]')
+  },
+  {
+    label: 'Cloud resource in config',
+    re: /(?:bucket|bucket_name|cluster|cluster_name|namespace|project|project_id|account_id|account_number|org|organization)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
+    fn: m => {
+      const key = m.match(/^[^\s:=]+/)[0].toUpperCase().replace(/[_-]/g, '_');
+      return m.includes('=')
+        ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, `=[${key}]`)
+        : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, `: [${key}]`);
+    }
+  },
+
+  // ── CLI flags for infrastructure ──
+  {
+    label: 'Infrastructure CLI flag',
+    re: /(?:--host|--hostname|--database|--db|--server|--endpoint|--cluster|--namespace|--region|--bucket|--org|--project|--account-id)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+    fn: m => {
+      const flag = m.match(/^[^\s=]+/)[0];
+      const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
+      const sep = m.includes('=') ? '=' : ' ';
+      return `${flag}${sep}[${kw}]`;
+    }
+  },
+
+  // ── Token/secret/key CLI flags ──
   {
     label: 'Secret/token flag',
     re: /(?:--token|--secret|--key|--auth|--apikey|--api-key|--access-key|--private-key|--signing-key|--client-secret|--credential|--cred)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
@@ -650,7 +723,17 @@ const PATTERNS = [
     }
   },
 
-  // ── Hex secrets (32+ char lowercase hex — MD5/SHA key material) ──
+  // ── Structured log key=value fields ──
+  {
+    label: 'Structured log user field',
+    re: /\b(?:user|username|email|token|password|secret|key|api_key)=(?!"?\[)[^\s,\]}"'\n]{1,}/g,
+    fn: m => {
+      const key = m.match(/^[^=]+/)[0].toUpperCase();
+      return `${m.match(/^[^=]+/)[0]}=[${key}]`;
+    }
+  },
+
+  // ── Hex secrets (32+ char lowercase hex) ──
   {
     label: 'Hex secret',
     re: /\b(?<![\/\.\-])[a-f0-9]{32,}(?![\/\.\-])\b/g,
@@ -677,7 +760,7 @@ const PATTERNS = [
   },
   {
     label: 'Nigerian BVN/NIN',
-    re: /\b[0-9]{11}\b(?=\s*(?:bvn|nin|nin|national|bank\s+verif)?)/gi,
+    re: /\b[0-9]{11}\b(?=\s*(?:bvn|nin|national|bank\s+verif)?)/gi,
     fn: () => '[ID_NUMBER]'
   },
 
@@ -701,14 +784,14 @@ const PATTERNS = [
   },
   {
     label: 'Windows user path',
-    re: /[Cc]:\\[Uu]sers\\([^\\"\s\n]+)/g,
+    re: /[Cc]:\\Users\\([^\\"\s\n]+)/g,
     fn: (m, user) => m.replace(user, '[USERNAME]')
   },
 
   // ── URL (generic, runs last) ──
   {
     label: 'URL',
-    re: /https?:\/\/(?!example\.com(?:\/|$)|localhost(?:\/|$)|\[HOST\])[a-zA-Z0-9.\-]+(?::\d+)?(?:\/[^\s"'`\)\n]*)?/g,
+    re: /https?:\/\/(?!example\.com(?:[\/:]|$)|localhost(?:[\/:]|$)|\[HOST\])[a-zA-Z0-9.\-]+(?::\d+)?(?:\/[^\s"'`\)\n]*)?/g,
     fn: m => {
       try {
         const u = new URL(m);
@@ -780,5 +863,6 @@ document.getElementById('input').addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') redact();
 });
 </script>
+
 </body>
 </html>
