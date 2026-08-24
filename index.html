@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Redact — Strip sensitive data before sharing</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -24,8 +21,8 @@
     --text-dim:  #4a5260;
     --red:       #ff5c5c;
     --amber:     #f5a623;
-    --mono:      'IBM Plex Mono', monospace;
-    --sans:      'Inter', sans-serif;
+    --mono:      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    --sans:      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
 
   html { font-size: 16px; }
@@ -211,8 +208,9 @@
     font-size: 12.5px;
     color: var(--text);
     line-height: 1.7;
-    resize: none;
+    resize: vertical;
     height: 260px;
+    min-height: 140px;
     outline: none;
     transition: border-color 0.15s;
     caret-color: var(--cyan);
@@ -433,6 +431,141 @@
     color: var(--cyan);
     font-weight: 600;
   }
+
+  /* ── Key redaction ── */
+  .keep-keys-wrap {
+    margin-bottom: 20px;
+  }
+  .key-redact-wrap {
+    margin-bottom: 20px;
+  }
+  .key-redact-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* ── Custom terms ── */
+  .custom-terms-wrap {
+    margin-bottom: 20px;
+  }
+  .custom-terms-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-mid);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .custom-terms-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .custom-terms-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    caret-color: var(--cyan);
+    transition: border-color 0.15s;
+  }
+  .custom-terms-input:focus { border-color: var(--border2); }
+  .custom-terms-input::placeholder { color: var(--text-dim); }
+  .custom-terms-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    min-height: 0;
+  }
+  .custom-term-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    background: var(--surface2);
+    color: var(--text-mid);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: default;
+    animation: fadein 0.15s ease;
+  }
+  .custom-term-tag button {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+    transition: color 0.1s;
+  }
+  .custom-term-tag button:hover { color: var(--red); }
+
+  /* ── Category toggles ── */
+  .toggles-wrap {
+    margin-bottom: 20px;
+  }
+  .toggles-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-mid);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .toggles-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .toggle-item:hover { border-color: var(--border2); background: var(--surface2); }
+  .toggle-item.active { border-color: var(--cyan-mid); background: var(--cyan-dim); }
+  .toggle-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .toggle-item.active .toggle-dot { background: var(--cyan); }
+  .toggle-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-mid);
+    letter-spacing: 0.04em;
+    transition: color 0.15s;
+  }
+  .toggle-item.active .toggle-name { color: var(--cyan); }
+  .sub-toggle {
+    margin-left: 4px;
+    padding: 4px 8px;
+    font-size: 10px;
+    opacity: 0.7;
+  }
 </style>
 </head>
 <body>
@@ -455,7 +588,7 @@
   <div class="hero">
     <p class="eyebrow">Privacy-first redaction tool</p>
     <h1>Strip sensitive data<br>before you <span class="redacted-word">share</span></h1>
-    <p class="subtitle">Paste any command, config, log, or snippet. Tokens, passwords, keys, IPs, paths and more are replaced with safe placeholders — nothing leaves your browser.</p>
+    <p class="subtitle">Paste a command, config, or log. Sensitive values are swapped for placeholders so you can share the structure without the secrets.</p>
   </div>
 
   <div class="panels">
@@ -485,323 +618,558 @@
   </div>
 
   <div class="hits" id="hits"></div>
+
+    <div class="toggles-wrap">
+    <span class="toggles-label">Redaction categories</span>
+    <div class="toggles-grid" id="toggles-grid">
+      <div class="toggle-item active" data-cat="credentials" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">Credentials</span>
+      </div>
+      <div class="toggle-item active" data-cat="identifiers" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">Identifiers</span>
+      </div>
+      <div class="toggle-item active" data-cat="names" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">Names</span>
+      </div>
+      <div class="toggle-item active" data-cat="network" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">Network</span>
+      </div>
+      <div class="toggle-item" data-cat="private-ip" onclick="toggleCat(this)" id="private-ip-toggle">
+        <div class="toggle-dot"></div><span class="toggle-name sub-toggle">↳ Private IPs</span>
+      </div>
+      <div class="toggle-item active" data-cat="pii" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">PII</span>
+      </div>
+      <div class="toggle-item active" data-cat="cloud" onclick="toggleCat(this)">
+        <div class="toggle-dot"></div><span class="toggle-name">Cloud / Infra</span>
+      </div>
+    </div>
+  </div>
+
+<div class="keep-keys-wrap">
+    <span class="custom-terms-label">Keys to never redact</span>
+    <div class="key-redact-row">
+      <input class="custom-terms-input" id="keep-key-input" type="text" placeholder="e.g. md5, sha256, imphash — press Enter to add" spellcheck="false" onkeydown="if(event.key==='Enter')addKeepKey()">
+      <button class="btn-secondary" onclick="addKeepKey()">Add</button>
+    </div>
+    <div class="custom-terms-tags" id="keep-key-tags"></div>
+  </div>
+
+  <div class="key-redact-wrap">
+    <span class="custom-terms-label">Redact values by key name</span>
+    <div class="key-redact-row">
+      <input class="custom-terms-input" id="key-redact-input" type="text" placeholder="e.g. roleName, policyArn, userName — press Enter to add" spellcheck="false" onkeydown="if(event.key==='Enter')addKeyTerm()">
+      <button class="btn-secondary" onclick="addKeyTerm()">Add</button>
+    </div>
+    <div class="custom-terms-tags" id="key-redact-tags"></div>
+  </div>
+
+  <div class="custom-terms-wrap">
+    <span class="custom-terms-label">Custom terms to redact</span>
+    <div class="custom-terms-row">
+      <input class="custom-terms-input" id="custom-term-input" type="text" placeholder="e.g. acme-corp, acme-prod-cluster, acme-payments — press Enter to add" spellcheck="false" onkeydown="if(event.key==='Enter')addCustomTerm()">
+      <button class="btn-secondary" onclick="addCustomTerm()">Add</button>
+    </div>
+    <div class="custom-terms-tags" id="custom-terms-tags"></div>
+  </div>
+
 </main>
 
 <footer>
   <div class="footer-note">
     <div class="dot"></div>
-    Nothing is stored. Every session starts fresh. No network requests.
-  </div>
-  <div class="footer-links">
-    <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+    Review output before sharing. Runs entirely in your browser: nothing stored, nothing sent, every refresh = clean session.
   </div>
 </footer>
 
 <div class="toast" id="toast">Copied to clipboard</div>
 
 <script>
-const PATTERNS = [
-  // ── PEM blocks (must run first, multiline) ──
-  {
-    label: 'PEM block',
-    re: /-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----[\s\S]*?-----END [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----/g,
-    fn: () => '[PEM_BLOCK]'
-  },
+const cats = {
+  credentials: true,
+  identifiers: true,
+  names: true,
+  network: true,
+  'private-ip': false,
+  pii: true,
+  cloud: true,
+};
 
-  // ── Known token prefixes ──
-  {
-    label: 'Bearer token',
-    re: /Bearer\s+[A-Za-z0-9\-._~+\/]+=*/g,
-    fn: m => m.replace(/Bearer\s+\S+/, 'Bearer [BEARER_TOKEN]')
-  },
-  {
-    label: 'Basic auth',
-    re: /Basic\s+[A-Za-z0-9+\/=]{6,}/g,
-    fn: () => 'Basic [BASIC_AUTH]'
-  },
-  {
-    label: 'JWT token',
-    re: /\beyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g,
-    fn: () => '[JWT_TOKEN]'
-  },
-  {
-    label: 'GitHub token',
-    re: /\bgh[pours]_[A-Za-z0-9]{30,}\b/g,
-    fn: () => '[GITHUB_TOKEN]'
-  },
-  {
-    label: 'OpenAI key',
-    re: /\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}\b/g,
-    fn: () => '[OPENAI_API_KEY]'
-  },
-  {
-    label: 'Anthropic key',
-    re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g,
-    fn: () => '[ANTHROPIC_API_KEY]'
-  },
-  {
-    label: 'Slack token',
-    re: /\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g,
-    fn: () => '[SLACK_TOKEN]'
-  },
-  {
-    label: 'AWS access key',
-    re: /\b(AKIA|ASIA|AROA)[A-Z0-9]{16}\b/g,
-    fn: () => '[AWS_ACCESS_KEY]'
-  },
-  {
-    label: 'AWS secret key',
-    re: /(?:aws_secret_access_key|AWS_SECRET)[=:\s"']+[A-Za-z0-9\/+]{20,}/gi,
-    fn: m => m.replace(/[=:\s"']+[A-Za-z0-9\/+]{20,}/, '=[AWS_SECRET_KEY]')
-  },
-  {
-    label: 'Stripe key',
-    re: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{20,}\b/g,
-    fn: () => '[STRIPE_KEY]'
-  },
-  {
-    label: 'Twilio key',
-    re: /\bAC[a-f0-9]{32}\b/g,
-    fn: () => '[TWILIO_ACCOUNT_SID]'
-  },
-  {
-    label: 'SendGrid key',
-    re: /\bSG\.[A-Za-z0-9\-_]{20,}\.[A-Za-z0-9\-_]{20,}\b/g,
-    fn: () => '[SENDGRID_KEY]'
-  },
-  {
-    label: 'Google API key',
-    re: /\bAIza[A-Za-z0-9\-_]{35}\b/g,
-    fn: () => '[GOOGLE_API_KEY]'
-  },
-  {
-    label: 'npm token',
-    re: /\bnpm_[A-Za-z0-9]{36}\b/g,
-    fn: () => '[NPM_TOKEN]'
-  },
+function toggleCat(el) {
+  const cat = el.dataset.cat;
+  cats[cat] = !cats[cat];
+  el.classList.toggle('active', cats[cat]);
+}
 
-  // ── SSH/SCP/Rsync user@host ──
-  {
-    label: 'SSH user@host',
-    re: /\b([a-zA-Z0-9_\-\.]+)@([a-zA-Z0-9][a-zA-Z0-9\-\.]{3,}\.[a-zA-Z]{2,})\b/g,
-    fn: () => '[USERNAME]@[HOST]'
-  },
+// ── Key-based redaction ──
+const keyTerms = [];
 
-  // ── Docker registry image ──
-  {
-    label: 'Docker registry image',
-    re: /\b[a-zA-Z0-9][a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}(?::\d+)?\/[a-zA-Z0-9\-_\.]+(?:\/[a-zA-Z0-9\-_\.]+)*(?::[a-zA-Z0-9\-_\.]+)?\b/g,
-    fn: () => '[REGISTRY_IMAGE]'
-  },
+// ── Allowlist: keys whose values are never redacted ──
+const keepKeys = ['md5', 'sha1', 'sha256', 'sha512', 'imphash', 'hash', 'hashes', 'file_hash', 'checksum'];
 
-  // ── Connection strings (before generic URL) ──
-  {
-    label: 'Connection string',
-    re: /(?:mongodb|postgres|postgresql|mysql|mariadb|redis|amqp|rabbitmq|mssql|sqlserver)(?:\+srv)?:\/\/[^\s"'`\)]+/gi,
-    fn: m => {
-      try {
-        const u = new URL(m);
-        const db = u.pathname && u.pathname.length > 1 ? u.pathname : '/[DB]';
-        return `${u.protocol}//[USERNAME]:[PASSWORD]@[HOST]${db}`;
-      } catch { return '[CONNECTION_STRING]'; }
-    }
-  },
+function addKeepKey() {
+  const input = document.getElementById('keep-key-input');
+  const val = input.value.trim();
+  if (!val || keepKeys.includes(val)) { input.value = ''; return; }
+  keepKeys.push(val);
+  renderKeepKeys();
+  input.value = '';
+}
 
-  // ── URL with embedded credentials (before generic URL) ──
-  {
-    label: 'URL with credentials',
-    re: /https?:\/\/[^:@\s]+:[^@\s]+@[^\s"'`]+/g,
-    fn: m => m.replace(/\/\/[^:@\s]+:[^@\s]+@/, '//[USERNAME]:[PASSWORD]@')
-  },
+function removeKeepKey(key) {
+  const idx = keepKeys.indexOf(key);
+  if (idx > -1) keepKeys.splice(idx, 1);
+  renderKeepKeys();
+}
 
-  // ── Custom HTTP headers ──
-  {
-    label: 'Custom auth header',
-    re: /(?:X-API-Key|X-Auth-Token|X-Access-Token|X-Secret|X-Client-Secret|Authorization)[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}/gi,
-    fn: m => m.replace(/[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}$/, ': [AUTH_VALUE]')
-  },
+function renderKeepKeys() {
+  const container = document.getElementById('keep-key-tags');
+  if (!container) return;
+  container.innerHTML = keepKeys.map(k =>
+    `<span class="custom-term-tag">${k}<button onclick="removeKeepKey('${k.replace(/'/g, "\\'")}')" title="Remove">×</button></span>`
+  ).join('');
+}
 
-  // ── Generic sensitive key=value ──
-  {
-    label: 'Generic API key/secret',
-    re: /(?:api[_-]?key|api[_-]?token|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|private[_-]?key|encryption[_-]?key|signing[_-]?key|webhook[_-]?secret)[=:\s"']+[^\s"'\]\[&\n]{4,}/gi,
-    fn: m => {
-      const kw = m.match(/^[^\s=:"']+/)[0].toUpperCase().replace(/[-]/g, '_');
-      return m.replace(/[=:\s"']+[^\s"'\]\[&\n]{4,}/, `=[${kw}]`);
-    }
-  },
+function addKeyTerm() {
+  const input = document.getElementById('key-redact-input');
+  const val = input.value.trim();
+  if (!val || keyTerms.includes(val)) { input.value = ''; return; }
+  keyTerms.push(val);
+  renderKeyTerms();
+  input.value = '';
+}
 
-  // ── Env var assignments — ALL_CAPS with sensitive suffixes ──
-  {
-    label: 'Env var secret',
-    re: /(?:^|(?<=\n|;|\s))(?:export\s+)?([A-Z][A-Z0-9_]{2,}(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD|CREDENTIAL|CRED|AUTH|API|CERT|PRIVATE|SIGNING|SALT|SEED|IV))=(?!"?\[)["']?([^\s"'\n]{3,})["']?/gm,
-    fn: (m, varname) => {
-      const exportPrefix = m.trimStart().startsWith('export') ? 'export ' : '';
-      return `${exportPrefix}${varname}=[${varname}]`;
-    }
-  },
+function removeKeyTerm(key) {
+  const idx = keyTerms.indexOf(key);
+  if (idx > -1) keyTerms.splice(idx, 1);
+  renderKeyTerms();
+}
 
-  // ── .env file format (lowercase sensitive keys) ──
-  {
-    label: '.env secret',
-    re: /^([a-z][a-z0-9_]*(?:key|token|secret|pass|password|pwd|credential|auth|cert|private|signing|salt))=(?!"?\[)["']?([^\s"'\n]{3,})["']?$/gim,
-    fn: (m, varname) => `${varname}=[${varname.toUpperCase()}]`
-  },
+function renderKeyTerms() {
+  const container = document.getElementById('key-redact-tags');
+  container.innerHTML = keyTerms.map(k =>
+    `<span class="custom-term-tag">${k}<button onclick="removeKeyTerm('${k.replace(/'/g, "\\'")}')" title="Remove">×</button></span>`
+  ).join('');
+}
 
-  // ── Password patterns ──
-  {
-    label: 'Password flag',
-    re: /(?:--password|--passwd|--db-pass|--db-password|-p|--pass)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
-    fn: m => {
-      const flag = m.match(/^[^\s=]+/)[0];
-      const sep = m.includes('=') ? '=' : ' ';
-      return `${flag}${sep}[PASSWORD]`;
-    }
-  },
-  {
-    label: 'Password in config',
-    re: /(?:password|passwd|pwd|db[_-]pass(?:word)?)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
-    fn: m => m.includes('=')
-      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[PASSWORD]')
-      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [PASSWORD]')
-  },
+// ── Custom terms ──
+const customTerms = [];
 
-  // ── Infrastructure config keys ──
-  {
-    label: 'Username in config',
-    re: /(?:username|user)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
-    fn: m => m.includes('=')
-      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[USERNAME]')
-      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [USERNAME]')
-  },
-  {
-    label: 'Host in config',
-    re: /(?:host|hostname|db_host|database_host|server|endpoint)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
-    fn: m => m.includes('=')
-      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[HOST]')
-      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [HOST]')
-  },
-  {
-    label: 'Database name in config',
-    re: /(?:database|dbname|db_name|db|schema)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
-    fn: m => m.includes('=')
-      ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, '=[DB_NAME]')
-      : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, ': [DB_NAME]')
-  },
-  {
-    label: 'Cloud resource in config',
-    re: /(?:bucket|bucket_name|cluster|cluster_name|namespace|project|project_id|account_id|account_number|org|organization)\s*[:=]\s*["']?(?!"?\[)[^\s"',}\]\n]{1,}/gi,
-    fn: m => {
-      const key = m.match(/^[^\s:=]+/)[0].toUpperCase().replace(/[_-]/g, '_');
-      return m.includes('=')
-        ? m.replace(/=\s*["']?[^\s"',}\]\n]{1,}/, `=[${key}]`)
-        : m.replace(/:\s*["']?[^\s"',}\]\n]{1,}/, `: [${key}]`);
-    }
-  },
+function addCustomTerm() {
+  const input = document.getElementById('custom-term-input');
+  const val = input.value.trim();
+  if (!val || customTerms.includes(val)) { input.value = ''; return; }
+  customTerms.push(val);
+  renderCustomTerms();
+  input.value = '';
+}
 
-  // ── CLI flags for infrastructure ──
-  {
-    label: 'Infrastructure CLI flag',
-    re: /(?:--host|--hostname|--database|--db|--server|--endpoint|--cluster|--namespace|--region|--bucket|--org|--project|--account-id)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
-    fn: m => {
-      const flag = m.match(/^[^\s=]+/)[0];
-      const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
-      const sep = m.includes('=') ? '=' : ' ';
-      return `${flag}${sep}[${kw}]`;
-    }
-  },
+function removeCustomTerm(term) {
+  const idx = customTerms.indexOf(term);
+  if (idx > -1) customTerms.splice(idx, 1);
+  renderCustomTerms();
+}
 
-  // ── Token/secret/key CLI flags ──
-  {
-    label: 'Secret/token flag',
-    re: /(?:--token|--secret|--key|--auth|--apikey|--api-key|--access-key|--private-key|--signing-key|--client-secret|--credential|--cred)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
-    fn: m => {
-      const flag = m.match(/^[^\s=]+/)[0];
-      const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
-      const sep = m.includes('=') ? '=' : ' ';
-      return `${flag}${sep}[${kw}]`;
-    }
-  },
+function renderCustomTerms() {
+  const container = document.getElementById('custom-terms-tags');
+  container.innerHTML = customTerms.map(t =>
+    `<span class="custom-term-tag">${t}<button onclick="removeCustomTerm('${t.replace(/'/g, "\\'")}')" title="Remove">×</button></span>`
+  ).join('');
+}
 
-  // ── Structured log key=value fields ──
-  {
-    label: 'Structured log user field',
-    re: /\b(?:user|username|email|token|password|secret|key|api_key)=(?!"?\[)[^\s,\]}"'\n]{1,}/g,
-    fn: m => {
-      const key = m.match(/^[^=]+/)[0].toUpperCase();
-      return `${m.match(/^[^=]+/)[0]}=[${key}]`;
-    }
-  },
+// keydown handlers attached inline via onkeydown on the inputs
 
-  // ── Hex secrets (32+ char lowercase hex) ──
-  {
-    label: 'Hex secret',
-    re: /\b(?<![\/\.\-])[a-f0-9]{32,}(?![\/\.\-])\b/g,
-    fn: () => '[HEX_SECRET]'
-  },
+const PATTERN_GROUPS = {
 
-  // ── Base64 blobs in sensitive contexts ──
-  {
-    label: 'Base64 secret',
-    re: /(?:data:|base64,|base64:\s*|value:\s*["']?)(?:[A-Za-z0-9+\/]{40,}={0,2})/g,
-    fn: m => m.replace(/[A-Za-z0-9+\/]{40,}={0,2}$/, '[BASE64_DATA]')
-  },
+  credentials: [
+    {
+      label: 'PEM block',
+      re: /-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----[\s\S]*?-----END [A-Z ]*(?:PRIVATE KEY|CERTIFICATE|RSA KEY|DSA KEY|EC KEY)-----/g,
+      fn: () => '[PEM_BLOCK]'
+    },
+    {
+      label: 'Bearer token',
+      re: /Bearer\s+[A-Za-z0-9\-._~+\/]+=*/g,
+      fn: m => m.replace(/Bearer\s+\S+/, 'Bearer [BEARER_TOKEN]')
+    },
+    {
+      label: 'Basic auth',
+      re: /Basic\s+[A-Za-z0-9+\/=]{6,}/g,
+      fn: () => 'Basic [BASIC_AUTH]'
+    },
+    {
+      label: 'JWT token',
+      re: /\beyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g,
+      fn: () => '[JWT_TOKEN]'
+    },
+    {
+      label: 'GitHub token',
+      re: /\bgh[pours]_[A-Za-z0-9]{30,}\b/g,
+      fn: () => '[GITHUB_TOKEN]'
+    },
+    {
+      label: 'OpenAI key',
+      re: /\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}\b/g,
+      fn: () => '[OPENAI_API_KEY]'
+    },
+    {
+      label: 'Anthropic key',
+      re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g,
+      fn: () => '[ANTHROPIC_API_KEY]'
+    },
+    {
+      label: 'Slack token',
+      re: /\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g,
+      fn: () => '[SLACK_TOKEN]'
+    },
+    {
+      label: 'AWS secret key',
+      re: /(?:aws_secret_access_key|AWS_SECRET)[=:\s"']+[A-Za-z0-9\/+]{20,}/gi,
+      fn: m => m.replace(/[=:\s"']+[A-Za-z0-9\/+]{20,}/, '=[AWS_SECRET_KEY]')
+    },
+    {
+      label: 'Stripe key',
+      re: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{20,}\b/g,
+      fn: () => '[STRIPE_KEY]'
+    },
+    {
+      label: 'SendGrid key',
+      re: /\bSG\.[A-Za-z0-9\-_]{20,}\.[A-Za-z0-9\-_]{20,}\b/g,
+      fn: () => '[SENDGRID_KEY]'
+    },
+    {
+      label: 'Google API key',
+      re: /\bAIza[A-Za-z0-9\-_]{35}\b/g,
+      fn: () => '[GOOGLE_API_KEY]'
+    },
+    {
+      label: 'npm token',
+      re: /\bnpm_[A-Za-z0-9]{36}\b/g,
+      fn: () => '[NPM_TOKEN]'
+    },
+    {
+      label: 'Generic API key/secret',
+      re: /(?:api[_-]?key|api[_-]?token|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|private[_-]?key|encryption[_-]?key|signing[_-]?key|webhook[_-]?secret)[=:\s"']+[^\s"'\]\[&\n]{4,}/gi,
+      fn: m => {
+        const kw = m.match(/^[^\s=:"']+/)[0].toUpperCase().replace(/[-]/g, '_');
+        return m.replace(/[=:\s"']+[^\s"'\]\[&\n]{4,}/, `=[${kw}]`);
+      }
+    },
+    {
+      label: 'Password flag',
+      re: /(?:--password|--passwd|--db-pass|--db-password|-p|--pass)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+      fn: m => {
+        const flag = m.match(/^[^\s=]+/)[0];
+        const sep = m.includes('=') ? '=' : ' ';
+        return `${flag}${sep}[PASSWORD]`;
+      }
+    },
+    {
+      label: 'Password in config',
+      re: /(?:"|\b)(?:password|passwd|pwd|db[_-]pass(?:word)?)(?:"|)\s*[:=]\s*["'](?!"?\[)([^\s"'\n]{1,})["']/gi,
+      fn: m => m.replace(/:\s*["'][^"']+["']$/, ': "[PASSWORD]"').replace(/=\s*["'][^"']+["']$/, '="[PASSWORD]"')
+    },
+    {
+      label: 'Secret/token flag',
+      re: /(?:--token|--secret|--key|--auth|--apikey|--api-key|--access-key|--private-key|--signing-key|--client-secret|--credential|--cred)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+      fn: m => {
+        const flag = m.match(/^[^\s=]+/)[0];
+        const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
+        const sep = m.includes('=') ? '=' : ' ';
+        return `${flag}${sep}[${kw}]`;
+      }
+    },
+    {
+      label: 'Custom auth header',
+      re: /(?:X-API-Key|X-Auth-Token|X-Access-Token|X-Secret|X-Client-Secret|Authorization)[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}/gi,
+      fn: m => m.replace(/[:\s]+(?!Bearer|Basic)["']?[^\s"'\n]{4,}$/, ': [AUTH_VALUE]')
+    },
+    {
+      label: 'Env var secret',
+      re: /(?:^|(?<=\n|;|\s))(?:export\s+)?([A-Z][A-Z0-9_]{2,}(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD|CREDENTIAL|CRED|AUTH|API|CERT|PRIVATE|SIGNING|SALT|SEED|IV))=(?!"?\[)["']?([^\s"'\n]{3,})["']?/gm,
+      fn: (m, varname) => {
+        const exportPrefix = m.trimStart().startsWith('export') ? 'export ' : '';
+        return `${exportPrefix}${varname}=[${varname}]`;
+      }
+    },
+    {
+      label: '.env secret',
+      re: /^([a-z][a-z0-9_]*(?:key|token|secret|pass|password|pwd|credential|auth|cert|private|signing|salt))=(?!"?\[)["']?([^\s"'\n]{3,})["']?$/gim,
+      fn: (m, varname) => `${varname}=[${varname.toUpperCase()}]`
+    },
+    {
+      label: 'Hex secret',
+      re: /\b(?<![\/\.\-])[a-f0-9]{32,}(?![\/\.\-])\b/g,
+      fn: () => '[HEX_SECRET]'
+    },
+    {
+      label: 'Opaque token identifier',
+      re: /(?:"(?:uniqueTokenIdentifier|tokenId|sessionToken|refreshToken|clientSessionId)"\s*:\s*")(?!\[)([A-Za-z0-9+\/=_\-]{10,})(")/gi,
+      fn: (m, val, close) => m.replace(val, '[TOKEN]')
+    },
+    {
+      label: 'Base64 secret',
+      re: /(?:data:|base64,|base64:\s*|value:\s*["']?)(?:[A-Za-z0-9+\/]{40,}={0,2})/g,
+      fn: m => m.replace(/[A-Za-z0-9+\/]{40,}={0,2}$/, '[BASE64_DATA]')
+    },
+  ],
 
-  // ── PII ──
-  {
-    label: 'Email',
-    re: /\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/g,
-    fn: () => '[EMAIL]'
-  },
-  {
-    label: 'Phone number',
-    re: /(?:\+?234|0)(?:7[0-9]|8[0-9]|9[0-9])[0-9]{8}\b|\+?[1-9]\d{0,2}[\s\-.]?\(?\d{3}\)?[\s\-.]?\d{3}[\s\-.]?\d{4}\b/g,
-    fn: () => '[PHONE_NUMBER]'
-  },
-  {
-    label: 'Nigerian BVN/NIN',
-    re: /\b[0-9]{11}\b(?=\s*(?:bvn|nin|national|bank\s+verif)?)/gi,
-    fn: () => '[ID_NUMBER]'
-  },
+  identifiers: [
+    {
+      label: 'UUID',
+      re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+      fn: () => '[UUID]'
+    },
+    {
+      label: 'IAM principal ID',
+      re: /\b(?:AROA|AIDA|AGPA|AKIA|ASIA|ANPA|ANVA|APKA)[A-Z0-9]{16,}\b/g,
+      fn: () => '[IAM_PRINCIPAL_ID]'
+    },
+    {
+      label: 'IAM principal ID suffix',
+      re: /\[IAM_PRINCIPAL_ID\]:[^\s"',\]}{]+/g,
+      fn: () => '[PRINCIPAL_ID]'
+    },
+    {
+      label: 'AWS SSO role',
+      re: /AWSReservedSSO_[A-Za-z0-9\-_]+_[a-f0-9]{16,}/g,
+      fn: () => '[AWS_SSO_ROLE]'
+    },
+    {
+      label: 'RRN identifier',
+      re: /rrn:[a-z]+:[a-z]+:[^:]+:[a-z]+:[A-Z0-9]+/g,
+      fn: () => '[RRN]'
+    },
+    {
+      label: 'Username in JSON value',
+      re: /(?:"(?:username|user|userName|userId|user_id|owner|createdBy|modifiedBy|assignee|reporter|requester|approver|manager|contact)"\s*:\s*")(?!\[)([^"]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, '[USERNAME]')
+    },
+    {
+      label: 'Principal ID value',
+      re: /(?:"(?:principalId|principal_id|principalID)"\s*:\s*")(?!\[)([^"]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, '[PRINCIPAL_ID]')
+    },
+    {
+      label: 'Host in JSON value',
+      re: /(?:"(?:host|hostname|db_host|database_host|server|endpoint|dns_domain|dns_name|domain|fqdn)"\s*:\s*")(?!\[)([^"]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, '[HOST]')
+    },
+    {
+      label: 'Database name in JSON value',
+      re: /(?:"(?:database|dbname|db_name|schema)"\s*:\s*")(?!\[)([^"]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, '[DB_NAME]')
+    },
+    {
+      label: 'Structured log user field',
+      re: /\b(?:user|username|email|token|password|secret|key|api_key)=(?!"?\[)[^\s,\]}"'\n]{1,}/g,
+      fn: m => {
+        const key = m.match(/^[^=]+/)[0].toUpperCase();
+        return `${m.match(/^[^=]+/)[0]}=[${key}]`;
+      }
+    },
+    {
+      label: 'SSH user@host',
+      re: /\b([a-zA-Z0-9_\-\.]+)@([a-zA-Z0-9][a-zA-Z0-9\-\.]{3,}\.[a-zA-Z]{2,})\b/g,
+      fn: () => '[USERNAME]@[HOST]'
+    },
+    {
+      label: 'Windows domain user',
+      re: /\b[A-Za-z0-9\-]+\\([A-Za-z0-9_\.\-]+)\b/g,
+      fn: m => m.replace(/\\[A-Za-z0-9_\.\-]+$/, '\\[USERNAME]')
+    },
+    {
+      label: 'k8s service account',
+      re: /system:serviceaccount:[a-zA-Z0-9\-]+:([a-zA-Z0-9\-]+)/g,
+      fn: m => m.replace(/:([a-zA-Z0-9\-]+)$/, ':[SA_NAME]')
+    },
+    {
+      label: 'Short user ID',
+      re: /\bu-[a-z0-9]{4,12}\b|\buser-(?=[a-z0-9]{4,8}\b(?!-))[a-z0-9]{4,8}\b/g,
+      fn: () => '[USER_ID]'
+    },
+    {
+      label: 'Name in sessionName',
+      re: /(?:"(?:sessionName|session_name)"\s*:\s*(?:\[\s*)?")(?!\[)([^"]+)(?=")/gi,
+      fn: (m, val) => {
+        if (/^[a-z]{2,15}[._][a-z]{2,20}(@[a-z0-9.\-]+)?$/i.test(val.trim())) {
+          return m.replace(val, '[NAME]');
+        }
+        return m;
+      }
+    },
+    {
+      label: 'Device hostname',
+      re: /(?:"(?:displayName|deviceName|hostname|computerName)"\s*:\s*")(?!\[)((?:DESKTOP|LAPTOP|PC|WORKSTATION|MacBook|iMac|CLIENT)-[A-Za-z0-9]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, '[DEVICE_NAME]')
+    },
+  ],
 
-  // ── Network ──
-  {
-    label: 'IP address',
-    re: /\b(?!0\.0\.0\.0|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|255\.255\.255\.255)(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b/g,
-    fn: () => '[IP_ADDRESS]'
-  },
-  {
-    label: 'IPv6 address',
-    re: /\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\b|\b(?:[A-Fa-f0-9]{1,4}:){1,7}:\b/g,
-    fn: () => '[IPV6_ADDRESS]'
-  },
+  names: [
+    {
+      label: 'Name in JSON value',
+      re: /(?:"(?:fullName|displayName|userDisplayName|firstName|lastName|first_name|last_name|name|author|assignee|reporter|requester|approver|manager|contact|identity)"\s*:\s*")(?!\[)([A-Za-z][a-zA-Z\s\.\-]{2,40})(")/gi,
+      fn: (m, val, close) => m.replace(val, '[NAME]')
+    },
+    {
+      label: 'Name prefix',
+      re: /\b(?:Mr|Mrs|Ms|Miss|Dr|Prof|Sir|Eng|Rev)\.?\s+[A-Z][a-z]{1,20}(?:\s+[A-Z][a-z]{1,20}){0,2}\b/g,
+      fn: () => '[NAME]'
+    },
+    {
+      label: 'Name in Unix path',
+      re: /\/(home|Users|root)\/([a-zA-Z][a-zA-Z0-9\._\-]{1,30})\//g,
+      fn: (m, dir, name) => m.replace(name, '[NAME]')
+    },
+    {
+      label: 'Name in Windows path',
+      // Handles both C:\Users\x and JSON-escaped C:\\Users\\x
+      re: /[Cc]:(?:\\\\|\\)(?:Users|home)(?:\\\\|\\)([a-zA-Z][a-zA-Z0-9._\-]{1,40})/g,
+      fn: (m, name) => m.replace(name, '[NAME]')
+    },
+  ],
 
-  // ── Paths ──
-  {
-    label: 'Unix user path',
-    re: /\/(?:home|Users|root)\/([^\/\s"'`\n]+)/g,
-    fn: (m, user) => m.replace(user, '[USERNAME]')
-  },
-  {
-    label: 'Windows user path',
-    re: /[Cc]:\\Users\\([^\\"\s\n]+)/g,
-    fn: (m, user) => m.replace(user, '[USERNAME]')
-  },
+  network: [
+    {
+      label: 'URL with credentials',
+      re: /https?:\/\/[^:@\s]+:[^@\s]+@[^\s"'`]+/g,
+      fn: m => m.replace(/\/\/[^:@\s]+:[^@\s]+@/, '//[USERNAME]:[PASSWORD]@')
+    },
+    {
+      label: 'Connection string',
+      re: /(?:mongodb|postgres|postgresql|mysql|mariadb|redis|amqp|rabbitmq|mssql|sqlserver)(?:\+srv)?:\/\/[^\s"'`\)]+/gi,
+      fn: m => {
+        try {
+          const u = new URL(m);
+          const db = u.pathname && u.pathname.length > 1 ? u.pathname : '/[DB]';
+          return `${u.protocol}//[USERNAME]:[PASSWORD]@[HOST]${db}`;
+        } catch { return '[CONNECTION_STRING]'; }
+      }
+    },
+    {
+      label: 'URL',
+      re: /https?:\/\/(?!example\.com(?:[\/:]|$)|localhost(?:[\/:]|$)|\[HOST\])[a-zA-Z0-9.\-]+(?::\d+)?(?:\/[^\s"'`\)\n]*)?/g,
+      fn: m => {
+        try {
+          const u = new URL(m);
+          const path = u.pathname && u.pathname.length > 1 ? '/[PATH]' : '';
+          const query = u.search ? '?[PARAMS]' : '';
+          return `${u.protocol}//[HOST]${path}${query}`;
+        } catch { return '[URL]'; }
+      }
+    },
+    {
+      label: 'Public IP address',
+      // Leading lookbehind rejects version strings like Chrome/150.0.0.0
+      re: /(?<![A-Za-z0-9]\/)\b(?!0\.0\.0\.0|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|255\.255\.255\.255)(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)(?![.\d])\b/g,
+      fn: () => '[IP_ADDRESS]'
+    },
+    {
+      label: 'IPv6 address',
+      re: /\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\b|\b(?:[A-Fa-f0-9]{1,4}:){1,7}:\b/g,
+      fn: () => '[IPV6_ADDRESS]'
+    },
+    {
+      label: 'Docker registry image',
+      re: /\b(?!aws:)[a-zA-Z0-9][a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}(?::\d+)?\/[a-zA-Z0-9\-_\.\/]+(?::[a-zA-Z0-9\-_\.]+)?\b/g,
+      fn: () => '[REGISTRY_IMAGE]'
+    },
+  ],
 
-  // ── URL (generic, runs last) ──
-  {
-    label: 'URL',
-    re: /https?:\/\/(?!example\.com(?:[\/:]|$)|localhost(?:[\/:]|$)|\[HOST\])[a-zA-Z0-9.\-]+(?::\d+)?(?:\/[^\s"'`\)\n]*)?/g,
-    fn: m => {
-      try {
-        const u = new URL(m);
-        const path = u.pathname && u.pathname.length > 1 ? '/[PATH]' : '';
-        const query = u.search ? '?[PARAMS]' : '';
-        return `${u.protocol}//[HOST]${path}${query}`;
-      } catch { return '[URL]'; }
-    }
-  },
-];
+  'private-ip': [
+    {
+      label: 'Private IP address',
+      re: /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g,
+      fn: () => '[PRIVATE_IP]'
+    },
+    {
+      label: 'Node name private IP',
+      re: /\bip-(?:10-\d{1,3}-\d{1,3}-\d{1,3}|192-168-\d{1,3}-\d{1,3}|172-(?:1[6-9]|2\d|3[01])-\d{1,3}-\d{1,3})\b/g,
+      fn: () => 'ip-[PRIVATE_IP]'
+    },
+  ],
+
+  pii: [
+    {
+      label: 'Email',
+      re: /\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/g,
+      fn: () => '[EMAIL]'
+    },
+    {
+      label: 'Sensitive number',
+      re: /(?:\+?234|0)(?:7[0-9]|8[0-9]|9[0-9])[0-9]{8}\b|\b\+?[1-9]\d{0,2}[\s\-.]?\(?\d{3}\)?[\s\-.]?\d{3}[\s\-.]?\d{4}\b/g,
+      fn: () => '[SENSITIVE_NUMBER]'
+    },
+    {
+      label: 'Nigerian BVN/NIN',
+      re: /\b[0-9]{11}\b(?=\s*(?:bvn|nin|national|bank\s+verif)?)/gi,
+      fn: () => '[ID_NUMBER]'
+    },
+    {
+      label: 'Geo fields',
+      re: /(?:"(?:city|state|geoip_city|geoip_country_name|geoip_organization|geoip_region|countryOrRegion)"\s*:\s*")(?!\[)([^"]{2,})(")/gi,
+      fn: (m, val, close) => m.replace(val, '[GEO_DATA]')
+    },
+    {
+      label: 'Coordinates',
+      re: /(?:"(?:latitude|longitude)"\s*:\s*)(-?[0-9]+\.[0-9]+)/gi,
+      fn: (m, val) => m.replace(val, '[COORDINATE]')
+    },
+  ],
+
+  cloud: [
+    {
+      label: 'ECR registry',
+      re: /\b[0-9]{12}\.dkr\.ecr\.[a-z0-9\-]+\.amazonaws\.com\b/g,
+      fn: () => '[ECR_REGISTRY]'
+    },
+    {
+      label: 'AWS ARN',
+      re: /arn:aws[a-z\-]*:[a-z0-9\-]+:[a-z0-9\-]*:[0-9]{12}:[^\s"'`,\]}{)]+/g,
+      fn: () => '[AWS_ARN]'
+    },
+    {
+      label: 'AWS account ID',
+      re: /(?:"(?:account(?:Id)?|accountId|recipientAccountId)"\s*:\s*")([0-9]{12})(?=")/gi,
+      fn: m => m.replace(/[0-9]{12}/, '[AWS_ACCOUNT_ID]')
+    },
+    {
+      label: 'AWS access key',
+      re: /\b(AKIA|ASIA|AROA)[A-Z0-9]{16}\b/g,
+      fn: () => '[AWS_ACCESS_KEY]'
+    },
+    {
+      label: 'AWS resource ID',
+      re: /\b(?:vpc|sg|subnet|eni|igw|rtb|acl|eipalloc|nat|ami|snap|vol|dopt|vpce|vgw|cgw|pcx)-[0-9a-f]{8,17}\b/gi,
+      fn: () => '[AWS_RESOURCE_ID]'
+    },
+    {
+      label: 'Cloud resource in config',
+      re: /(?:"(?:bucket|bucket_name|cluster_name|project|project_id|account_number|org|organization)"\s*:\s*")(?!\[)([^"]+)(")/gi,
+      fn: (m, val, close) => m.replace(val, `[${m.match(/"([^"]+)"\s*:/)[1].toUpperCase()}]`)
+    },
+    {
+      label: 'Infrastructure CLI flag',
+      re: /(?:--host|--hostname|--database|--db|--server|--endpoint|--cluster|--namespace|--region|--bucket|--org|--project|--account-id)(?:=|\s+)(?!"?\[)[^\s"'&\n]{1,}/gi,
+      fn: m => {
+        const flag = m.match(/^[^\s=]+/)[0];
+        const kw = flag.replace(/^--/, '').toUpperCase().replace(/-/g, '_');
+        const sep = m.includes('=') ? '=' : ' ';
+        return `${flag}${sep}[${kw}]`;
+      }
+    },
+    {
+      label: 'Unix user path',
+      re: /\/(?:home|Users|root)\/([^\/\s"'`\n]+)/g,
+      fn: (m, user) => m.replace(user, '[USERNAME]')
+    },
+    {
+      label: 'Windows user path',
+      re: /[Cc]:(?:\\\\|\\)Users(?:\\\\|\\)([A-Za-z][^\\"\s\n]{0,40}?)(?=(?:\\\\|\\)|"|\s|$)/g,
+      fn: (m, user) => m.replace(user, '[USERNAME]')
+    },
+  ],
+};
 
 function redact() {
   const raw = document.getElementById('input').value;
@@ -814,14 +1182,62 @@ function redact() {
   let out = raw;
   const hits = {};
 
-  for (const p of PATTERNS) {
-    let matched = false;
-    out = out.replace(p.re, (...args) => {
-      matched = true;
-      return p.fn(...args);
+  // ── Protect allowlisted key values before any pattern runs ──
+  // Swap each protected value for an inert token, then restore after.
+  const vault = [];
+  for (const key of keepKeys) {
+    if (!key) continue;
+    const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const reStr = new RegExp(`("${esc}"\\s*:\\s*")([^"]+)(")`, 'gi');
+    out = out.replace(reStr, (m, open, val, close) => {
+      const token = `\u0000KEEP${vault.length}\u0000`;
+      vault.push(val);
+      return `${open}${token}${close}`;
     });
-    if (matched) hits[p.label] = true;
   }
+
+  const order = ['cloud', 'credentials', 'identifiers', 'names', 'network', 'private-ip', 'pii'];
+  for (const cat of order) {
+    if (!cats[cat]) continue;
+    for (const p of (PATTERN_GROUPS[cat] || [])) {
+      let matched = false;
+      out = out.replace(p.re, (...args) => {
+        matched = true;
+        return p.fn(...args);
+      });
+      if (matched) hits[p.label] = true;
+    }
+  }
+
+  // Key-based redaction -- preserves key, only replaces value
+  for (const key of keyTerms) {
+    if (!key) continue;
+    const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // String values: "key": "value" -> "key": "[REDACTED]"
+    const reStr = new RegExp(`("${esc}"\\s*:\\s*")(?!\\[)([^"]+)(")`, 'gi');
+    // Numeric values: "key": 123 -> "key": "[REDACTED]"
+    const reNum = new RegExp(`("${esc}"\\s*:\\s*)(?!\\[)([0-9][^,}\\]\\n\\s]*)`, 'gi');
+    let matched = false;
+    out = out.replace(reStr, (m, open, val, close) => { matched = true; return `${open}[REDACTED]${close}`; });
+    out = out.replace(reNum, (m, open, val) => { matched = true; return `${open}[REDACTED]`; });
+    if (matched) hits[`Key: ${key}`] = true;
+  }
+
+  // Custom terms always run last
+  for (const term of customTerms) {
+    if (!term) continue;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(escaped, 'gi');
+    if (re.test(out)) {
+      hits['Custom term'] = true;
+      out = out.replace(new RegExp(escaped, 'gi'), '[CUSTOM_REDACTED]');
+    }
+  }
+
+  // ── Restore protected values ──
+  vault.forEach((val, i) => {
+    out = out.split(`\u0000KEEP${i}\u0000`).join(val);
+  });
 
   document.getElementById('output').value = out;
   document.getElementById('copybtn').disabled = false;
@@ -862,6 +1278,28 @@ function showToast(msg) {
 document.getElementById('input').addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') redact();
 });
+
+// Show the default protected keys on load
+renderKeepKeys();
+
+// ── Keep both panels the same height when either is resized ──
+(function syncPanelHeights() {
+  const input = document.getElementById('input');
+  const output = document.getElementById('output');
+  if (!input || !output || typeof ResizeObserver === 'undefined') return;
+
+  let syncing = false;
+  const mirror = (from, to) => {
+    if (syncing) return;
+    syncing = true;
+    to.style.height = from.offsetHeight + 'px';
+    // release on the next frame so the mirrored write doesn't echo back
+    requestAnimationFrame(() => { syncing = false; });
+  };
+
+  new ResizeObserver(() => mirror(input, output)).observe(input);
+  new ResizeObserver(() => mirror(output, input)).observe(output);
+})();
 </script>
 
 </body>
